@@ -46,3 +46,28 @@ def test_default_question_of_lecture1_is_answerable_from_glossary():
     assert "3レベル" in DEFAULT_QUESTION
     hits = json.loads(tools.search_glossary("3レベル"))
     assert hits[0]["term"] == "宿題の3レベル"
+
+def test_make_quiz_returns_deterministic_questions_and_optional_answer_key():
+    quiz = json.loads(tools.make_quiz(lecture=6, count=2))
+    assert quiz["lecture"] == 6
+    assert quiz["generated_count"] == 2
+    assert all("question" in item and "answer" not in item for item in quiz["questions"])
+
+    with_answers = json.loads(tools.make_quiz(lecture=6, count=2, include_answers=True))
+    assert all(item["answer"] and item["explanation"] for item in with_answers["questions"])
+
+
+def test_make_quiz_reports_out_of_range_arguments():
+    lecture_error = json.loads(tools.make_quiz(lecture=99))
+    count_error = json.loads(tools.make_quiz(lecture=1, count=0))
+    assert lecture_error["error"] == "invalid_lecture"
+    assert "1〜7" in lecture_error["message"]
+    assert count_error["error"] == "invalid_count"
+    assert "1〜10" in count_error["message"]
+
+
+def test_make_quiz_reports_lecture_without_glossary_terms():
+    result = json.loads(tools.make_quiz(lecture=5))
+    assert result["error"] == "no_terms"
+    assert "第5回" in result["message"]
+

@@ -27,7 +27,11 @@ server = MCPServer(
 # 第3回と同じ関数を、そのまま MCP のツールとして公開する。docstring と型ヒントが説明文になる
 server.tool()(tools.search_glossary)
 
-# TODO(宿題・基礎): get_lecture_summary も公開しよう
+# 第6回 基礎: 各回の要点を公開する。
+server.tool()(tools.get_lecture_summary)
+
+# 第6回 実装: 用語集を使った理解確認クイズを公開する。
+server.tool()(tools.make_quiz)
 
 
 def main() -> None:

@@ -7,7 +7,9 @@ app/mcp_servers.json の glossary サーバーを実際に起動し（stdio）�
 import json
 
 import pytest
+from pydantic_ai import ModelResponse, TextPart
 from pydantic_ai.messages import ToolCallPart, ToolReturnPart
+from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.models.test import TestModel
 
 from app.mcp_agent import (
@@ -19,6 +21,8 @@ from app.mcp_agent import (
 )
 
 GLOSSARY_TOOL = "glossary_search_glossary"  # 設定ファイルのサーバー名 "glossary" が前に付く
+SUMMARY_TOOL = "glossary_get_lecture_summary"
+QUIZ_TOOL = "glossary_make_quiz"
 
 
 def _glossary_only_config(tmp_path):
@@ -89,3 +93,34 @@ def test_config_mistakes_are_reported_in_words(tmp_path, text, expected):
     path.write_text(text, encoding="utf-8")
     with pytest.raises(ConfigError, match=expected):
         read_config(path)
+
+
+def test_glossary_server_exposes_summary_and_quiz_tools(tmp_path):
+    model = TestModel(call_tools=[])
+    build_mcp_agent(_glossary_only_config(tmp_path)).run_sync("ツール一覧", model=model)
+
+    offered = {tool.name for tool in model.last_model_request_parameters.function_tools}
+    assert {GLOSSARY_TOOL, SUMMARY_TOOL, QUIZ_TOOL} <= offered
+
+
+def test_invalid_quiz_argument_error_reaches_model_through_mcp(tmp_path):
+    def call_invalid_quiz(messages, info):
+        if len(messages) == 1:
+            return ModelResponse(parts=[ToolCallPart(QUIZ_TOOL, {"lecture": 99, "count": 3})])
+        tool_return = messages[-1].parts[-1]
+        assert isinstance(tool_return, ToolReturnPart)
+        return ModelResponse(parts=[TextPart(str(tool_return.content))])
+
+    result = build_mcp_agent(_glossary_only_config(tmp_path)).run_sync(
+        "第99回の理解確認クイズを3問作ってください。",
+        model=FunctionModel(call_invalid_quiz),
+    )
+    returns = [
+        part for part in _parts(result, ToolReturnPart)
+        if part.tool_name == QUIZ_TOOL
+    ]
+    assert returns
+    assert "入力エラー" in str(returns[0].content)
+    assert "1〜7" in str(returns[0].content)
+    assert "入力エラー" in result.output
+
