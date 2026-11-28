@@ -61,6 +61,14 @@ CodexではMCPサーバーの設定をTOMLで管理する。既定のユーザ�
 
 この違いから、MCPの接続方式（STDIO / Streamable HTTP）と、各クライアントが採用する設定ファイル・設定スコープは分けて理解する必要がある。サーバー設定に認証情報を直接書かず、環境変数やOAuth等を使うことも重要である。
 
+### 再現可能なMCP検証
+
+ツール一覧、範囲外入力のtrace、pytestをまとめて実行するスクリプト `scripts/run_lec06_mcp_quiz_check.sh` を追加した。ログは `outputs/lec06_mcp_check_日時/` に保存する。
+
+```bash
+bash scripts/run_lec06_mcp_quiz_check.sh
+```
+
 ### 3. 結果・検証状況
 
 コード上では `make_quiz` の入力検証、構造化されたエラー応答、MCPサーバーへの登録を実装した。テストでは、範囲外入力の戻り値がMCPのToolReturnを通じてモデル側へ返る経路をFunctionModelで検証する構成を追加した。
