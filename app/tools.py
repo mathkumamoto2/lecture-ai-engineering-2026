@@ -126,3 +126,19 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+def search_graph_weighted(query: str) -> str:
+    """用語の希少度・クエリ一致・関係種別を重み付けしたGraph検索で、根拠候補を返す。
+
+    章をまたぐ質問や、複数の関連概念を比較する質問で使用する。
+    """
+    import sqlite3
+    from google.genai.errors import APIError
+    from app.retrieval import search_graph_weighted as retrieve
+
+    try:
+        return json.dumps(retrieve(query), ensure_ascii=False)
+    except (ValueError, OSError, sqlite3.Error) as e:
+        return json.dumps({"error": str(e), "seeds": [], "expanded": []}, ensure_ascii=False)
+    except APIError as e:
+        return json.dumps({"error": api_error_message(e.code), "seeds": [], "expanded": []}, ensure_ascii=False)
