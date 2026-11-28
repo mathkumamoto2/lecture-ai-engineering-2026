@@ -36,7 +36,7 @@ Pythonでは `bool` が `int` のサブクラスであるため、`True` / `Fals
 
 MCPサーバーでは、既存の `search_glossary` に加えて `get_lecture_summary` と `make_quiz` を公開した。エージェント側の `app/mcp_servers.json` と `app/mcp_agent.py` は変更せず、起動時のMCPツール一覧取得によって新しいツールを認識できる。
 
-テストでは、クイズ件数、正解キーの有無、範囲外の `lecture=99`・`count=0`、boolを整数として受け入れないこと、用語がない回、MCP経由でエラーがモデルへ返る経路を確認する。また、問題文の改行が文字列として正しく含まれることも確認する。
+テストでは、クイズ件数、正解キーの有無、範囲外の `lecture=99`・`count=0`、boolを整数として受け入れないこと、用語がない回、MCP経由でエラーがモデルへ返る経路を確認した。また、問題文の改行が文字列として正しく含まれることも確認した。
 
 ### 2. 発展課題：CodexのMCP設定を公式資料で調査
 
@@ -66,7 +66,7 @@ CodexはMCPサーバーの設定をTOMLで管理する。ユーザー単位の�
 
 実行ログで、公開ツール3個と、`lecture=99` のエラーがモデルに伝わることを確認した。
 
-同じ統合テスト実行時の全体pytestは **29 passed / 1 failed** だった。失敗したテストは第5回の `test_weighted_graph_uses_related_term_path` であり、第6回のMCPクイズ機能のテストではない。第5回側のテスト条件を修正して別ブランチに分離したため、分離後の各ブランチでpytestを再実行して最終確認する。
+**Codespacesの`lec06`ブランチで`uv run pytest -q`を実行し、26 passed / 0 failed（16.97秒）を確認した。** 続けて`bash scripts/run_lec06_mcp_quiz_check.sh`を2回実行した。どちらもMCPツール3個の公開と`glossary_make_quiz(lecture=99)`のエラー伝達が成功し、スクリプト内のpytestもそれぞれ26 passed / 0 failed（6.52秒、6.02秒）だった。2回のモデル実行では`include_answers=False`と`include_answers=True`の違いがあったが、どちらも`invalid_lecture`を受け取り、利用者に1〜7の範囲を案内した。
 
 ### 4. 気づき・疑問
 
