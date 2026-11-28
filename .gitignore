@@ -18,3 +18,5 @@ learning_log/
 
 # 第5回: Graph比較実験のローカルログ
 /outputs/lec05_weighted_graph_*/
+
+/outputs/lec06_mcp_check_*/
