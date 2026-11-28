@@ -69,6 +69,20 @@ uv run python -m app.agent --graph --trace "$Q3"
 uv run python -m app.agent --weighted-graph --trace "$Q3"
 ```
 
+### 再現可能な比較実行
+
+比較をまとめて実行するスクリプト `scripts/run_lec05_weighted_graph_eval.sh` を追加した。基本Graphと重み付きGraphを同じ3質問で実行し、各条件のtraceをログに保存する。既定では各条件1回、`REPEATS=3` を指定すると各条件3回実行する。API利用枠を考慮し、既定の実行間隔は10秒とした。
+
+```bash
+uv run pytest -q
+bash scripts/run_lec05_weighted_graph_eval.sh
+
+# 反復を増やす場合
+REPEATS=3 PAUSE_SECONDS=10 bash scripts/run_lec05_weighted_graph_eval.sh
+```
+
+実行ログは `outputs/lec05_weighted_graph_日時/` に保存される。各ログの `[time]`・`[usage]`・`[cost]`・ツール呼び出し・引用ページを確認し、基本Graphと重み付きGraphの同一質問どうしを比較する。出力ディレクトリはGitに追加しない。
+
 ### 実装検証と結果
 
 `tests/test_retrieval_advanced.py` に、以下を検証するテストを追加した。
