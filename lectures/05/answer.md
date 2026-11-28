@@ -54,7 +54,7 @@ bash scripts/run_lec05_weighted_graph_eval.sh
 REPEATS=3 PAUSE_SECONDS=10 bash scripts/run_lec05_weighted_graph_eval.sh
 ```
 
-初回の統合テストは29 passed / 1 failed。失敗した`test_weighted_graph_uses_related_term_path`は、質問に「LoRA QLoRA」の両方を含めたため、p5への直接クエリ一致経路も生じ、related_term経路だけを検証できていなかった。質問を「LoRA」に変更してrelated_term経路を分離した。修正後のpytest再実行は未確認である。
+初回の統合テストでは、`test_weighted_graph_uses_related_term_path` が失敗した。質問に「LoRA QLoRA」の両方を含めたため、p5への直接クエリ一致経路も生じ、related_term経路だけを検証できていなかったことが原因である。テスト質問を「LoRA」に変更し、対象の経路を分離して確認できるようにした。**修正後、Codespacesの`lec05`ブランチで`uv run pytest -q`を実行し、25 passed / 0 failed（4.16秒）を確認した。**
 
 ### 5. 限界
 
