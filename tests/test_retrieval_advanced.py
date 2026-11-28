@@ -37,7 +37,6 @@ def graph_fixture():
 
 def test_weighted_graph_prefers_query_matched_shared_term(graph_fixture):
     pages, graph = graph_fixture
-    # QLoRAをクエリに含めるとp5への直接一致経路が生じるため、related_term経路だけを検証する。
     result = _rank_weighted_graph_candidates(
         query="LoRA",
         seeds=[{"page_id": "p1", "distance": 0.1}],
@@ -54,6 +53,7 @@ def test_weighted_graph_prefers_query_matched_shared_term(graph_fixture):
 
 def test_weighted_graph_uses_related_term_path(graph_fixture):
     pages, graph = graph_fixture
+    # QLoRAをクエリに含めるとp5への直接一致経路が生じるため、related_term経路だけを検証する。
     result = _rank_weighted_graph_candidates(
         query="LoRA",
         seeds=[{"page_id": "p1", "distance": 0.1}],
