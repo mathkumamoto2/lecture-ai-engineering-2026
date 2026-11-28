@@ -25,7 +25,7 @@ seed距離を(d)としたときseed強度は(1/(1+d))。実装では隣接ペー
 
 ### 2. 比較実験
 
-各質問・各方式1回（n=1）。統計的な一般化や有意差は主張しない。`[time]`は検索・埋め込みを含む回答完了時間、`[usage]`は入力／出力トークン、`[cost]`は生成APIの推定費用であり、埋め込み・索引構築費用は含まない。
+今回取得済みのGraph・Weighted Graphは、各質問・各方式1回（n=1）。公式課題で求められる基本RAG（通常の`app.agent`によるベクトル検索）との比較は、追加測定用の実行経路を用意したが、その実測結果は未記録である。統計的な一般化や有意差は主張しない。`[time]`は検索・埋め込みを含む回答完了時間、`[usage]`は入力／出力トークン、`[cost]`は生成APIの推定費用であり、埋め込み・索引構築費用は含まない。
 
 | 質問 | 方式 | 回答・根拠 | 時間（秒） | 入力／出力token | 応答回数 | 費用（USD） |
 |---|---|---|---:|---:|---:|---:|
@@ -52,6 +52,10 @@ bash scripts/run_lec05_weighted_graph_eval.sh
 
 # 反復数を増やす場合
 REPEATS=3 PAUSE_SECONDS=10 bash scripts/run_lec05_weighted_graph_eval.sh
+
+# 講座指定の基本RAG（ベクトル検索のみ）との追加比較：3質問×1回
+# 既存Graph・Weighted Graphの6ケースは再実行しない
+MODES=rag bash scripts/run_lec05_weighted_graph_eval.sh
 ```
 
 初回の統合テストでは、`test_weighted_graph_uses_related_term_path` が失敗した。質問に「LoRA QLoRA」の両方を含めたため、p5への直接クエリ一致経路も生じ、related_term経路だけを検証できていなかったことが原因である。テスト質問を「LoRA」に変更し、対象の経路を分離して確認できるようにした。**修正後、Codespacesの`lec05`ブランチで`uv run pytest -q`を実行し、25 passed / 0 failed（4.16秒）を確認した。**
