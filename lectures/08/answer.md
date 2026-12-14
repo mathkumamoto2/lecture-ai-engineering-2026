@@ -76,7 +76,15 @@
 
 APIキーはStage 1の評価stepだけに渡す。Stage 0の子プロセスからもキーを除外する。外部forkのコードへSecretを渡すイベントを使わず、読み取り権限・実行時間制限・同一PRの古い実行のキャンセルを設定した。記録をartifactとして7日間保存する。
 
-workflowの構文・シェル部分をローカルで確認した。ただし、**GitHub上で引用指示を削除したPRが品質規則により失敗し、revert後に成功するという発展課題の実証は未実施**である。キー不足で赤くなった結果を、その証拠として扱わない。
+workflowの構文・シェル部分をローカルで確認した。さらに、[提出用Draft PR #7](https://github.com/mathkumamoto2/lecture-ai-engineering-2026/pull/7) でActionsの実行を確認した。
+
+| GitHub上のチェック | 実際の結果 |
+|---|---|
+| `lec08-stage0` | 成功。77 passed in 4.15s |
+| `lec08-stage1` | `GEMINI_API_KEY` 未設定のため終了コード2。回答品質は未検証 |
+| `lec08-quality-gate` | 非成功。未検証を全体合格にしない動作を確認 |
+
+[確認したActions run](https://github.com/mathkumamoto2/lecture-ai-engineering-2026/actions/runs/49198662286) と [要約ログ](evidence/actions-environment-check.json) を記録した。この結果は環境不足の停止確認である。**引用指示を削除した検証PRが品質規則により失敗し、revert後に成功するという発展課題の実証は未実施**であり、キー不足で赤くなった結果をその証拠として扱わない。
 
 ### 5. 判断の限界と運用上の改善
 

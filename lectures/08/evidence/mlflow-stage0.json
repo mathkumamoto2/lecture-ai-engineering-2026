@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "started_at": "2026-12-14T02:24:08+00:00",
-  "name": "offline-verification",
-  "git_commit": "5955a4b",
+  "started_at": "2026-12-14T02:29:22+00:00",
+  "name": "offline-verification-published-commit",
+  "git_commit": "529f815",
   "git_dirty": false,
   "fingerprint": {
     "model": "gemini-3.5-flash-lite",
@@ -23,7 +23,7 @@
   "repeat": 1,
   "requested_stage": 0,
   "stage1_completed": false,
-  "run_id": "8ad56a56709e4ff7803f0e0249abee31",
+  "run_id": "a802a1b319c442e19a97d96130f389b4",
   "rounds": [],
   "model_versions": [],
   "metrics": {},
@@ -32,5 +32,5 @@
   "exit_code": 0,
   "stage": "stage0",
   "error_type": null,
-  "finished_at": "2026-12-14T02:24:17+00:00"
+  "finished_at": "2026-12-14T02:29:29+00:00"
 }

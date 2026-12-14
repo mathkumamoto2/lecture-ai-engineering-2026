@@ -1,0 +1,36 @@
+{
+  "kind": "github-actions-environment-validation",
+  "pull_request": "https://github.com/mathkumamoto2/lecture-ai-engineering-2026/pull/7",
+  "run_url": "https://github.com/mathkumamoto2/lecture-ai-engineering-2026/actions/runs/49198662286",
+  "run_id": 49198662286,
+  "head_sha": "529f815b0895d8ccf5a94185f50be14789efae59",
+  "tested_merge_sha": "2bf773f332875b41f4cabac818e844b69677e0a1",
+  "jobs": [
+    {
+      "id": 151350692143,
+      "name": "lec08-stage0",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 151350822712,
+      "name": "lec08-stage1",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 151350979544,
+      "name": "lec08-quality-gate",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "observed_lines": [
+    "2026-12-14T02:28:50.6395815Z [条件] モデル gemini-3.5-flash-lite ／ 指示 b922c00126d0 ／ 評価セット data/eval/lec08_regression.jsonl v1 ／ コミット 2bf773f",
+    "2026-12-14T02:28:50.6407942Z   77 passed in 4.15s",
+    "2026-12-14T02:28:50.6409610Z [判定] 段階0は合格です（段階1は走らせていません）",
+    "2026-12-14T02:29:15.9877516Z [判定] 未検証：GEMINI_API_KEY が未設定です。実APIによる回答品質は判定していません",
+    "2026-12-14T02:29:16.2282563Z ##[error]Process completed with exit code 2."
+  ],
+  "interpretation": "Stage 0 passed; Stage 1 was not validated because GEMINI_API_KEY was absent. This is not evidence of citation-regression detection."
+}
