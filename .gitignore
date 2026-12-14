@@ -21,3 +21,7 @@ learning_log/
 mlflow.db
 mlruns/
 mlartifacts/
+
+# 第8回: API応答を含む生ログはローカルで確認し、要約だけを提出する
+/outputs/lec08_checks_*/
+/outputs/lec08-ci/

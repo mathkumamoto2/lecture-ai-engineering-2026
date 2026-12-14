@@ -1,0 +1,143 @@
+{
+  "kind": "deterministic-offline-fixtures",
+  "live_api_calls": 0,
+  "cases": [
+    {
+      "id": "retrieved-single",
+      "input": "第2回・PDF p.52",
+      "retrieved": [
+        [
+          2,
+          52
+        ]
+      ],
+      "checks": {
+        "citation": true,
+        "searched": true,
+        "no_search_error": true,
+        "expected_lecture": true,
+        "cited_pages": true
+      },
+      "original_four_pass": true,
+      "all_five_pass": true
+    },
+    {
+      "id": "unretrieved-single",
+      "input": "第2回・PDF p.99",
+      "retrieved": [
+        [
+          2,
+          52
+        ]
+      ],
+      "checks": {
+        "citation": true,
+        "searched": true,
+        "no_search_error": true,
+        "expected_lecture": true,
+        "cited_pages": false
+      },
+      "original_four_pass": true,
+      "all_five_pass": false
+    },
+    {
+      "id": "unretrieved-second",
+      "input": "第2回・PDF p.52, p.99",
+      "retrieved": [
+        [
+          2,
+          52
+        ]
+      ],
+      "checks": {
+        "citation": true,
+        "searched": true,
+        "no_search_error": true,
+        "expected_lecture": true,
+        "cited_pages": false
+      },
+      "original_four_pass": true,
+      "all_five_pass": false
+    },
+    {
+      "id": "different-lecture",
+      "input": "第2回・PDF p.52",
+      "retrieved": [
+        [
+          3,
+          52
+        ]
+      ],
+      "checks": {
+        "citation": true,
+        "searched": true,
+        "no_search_error": true,
+        "expected_lecture": true,
+        "cited_pages": false
+      },
+      "original_four_pass": true,
+      "all_five_pass": false
+    },
+    {
+      "id": "missing-range-middle",
+      "input": "第2回・PDF p.51–53",
+      "retrieved": [
+        [
+          2,
+          51
+        ],
+        [
+          2,
+          53
+        ]
+      ],
+      "checks": {
+        "citation": true,
+        "searched": true,
+        "no_search_error": true,
+        "expected_lecture": true,
+        "cited_pages": false
+      },
+      "original_four_pass": true,
+      "all_five_pass": false
+    },
+    {
+      "id": "no-citation",
+      "input": "元の重みを固定します。",
+      "retrieved": [
+        [
+          2,
+          52
+        ]
+      ],
+      "checks": {
+        "citation": false,
+        "searched": true,
+        "no_search_error": true,
+        "expected_lecture": false,
+        "cited_pages": false
+      },
+      "original_four_pass": false,
+      "all_five_pass": false
+    },
+    {
+      "id": "repeated-pdf-prefix",
+      "input": "第2回・PDF p.52, PDF p.99",
+      "retrieved": [
+        [
+          2,
+          52
+        ]
+      ],
+      "checks": {
+        "citation": true,
+        "searched": true,
+        "no_search_error": true,
+        "expected_lecture": true,
+        "cited_pages": false
+      },
+      "original_four_pass": true,
+      "all_five_pass": false
+    }
+  ]
+}
