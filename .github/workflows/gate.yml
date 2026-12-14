@@ -1,0 +1,137 @@
+name: 第8回 品質ゲート
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+# PR のコードは書き込み権限を必要としない。秘密を外部 fork に渡すイベントも使わない。
+permissions:
+  contents: read
+
+concurrency:
+  group: lec08-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYDANTIC_AI_NO_BANNER: "1"
+
+jobs:
+  stage0:
+    name: lec08-stage0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: 固定した依存関係を用意
+        run: |
+          python -m pip install uv==0.13.13
+          uv sync --frozen
+      - name: 段階0（API キーなし）
+        shell: bash
+        run: |
+          mkdir -p outputs/lec08-ci
+          set +e
+          uv run python -m app.gate --stage 0 --no-record --output outputs/lec08-ci/stage0.json 2>&1 | tee outputs/lec08-ci/stage0.log
+          pipeline_status=("${PIPESTATUS[@]}")
+          set -e
+          gate_exit=${pipeline_status[0]}
+          printf '## Stage 0\n\n終了コード: `%s`\n\nAPI キーを渡さずに実行しました。回答品質の検証は Stage 1 です。\n' "$gate_exit" >> "$GITHUB_STEP_SUMMARY"
+          if [[ ${pipeline_status[1]} -ne 0 ]]; then
+            echo '::error::Stage 0 のログ保存に失敗しました。'
+            exit 2
+          fi
+          exit "$gate_exit"
+      - name: 段階0の記録を保存
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lec08-stage0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: outputs/lec08-ci/stage0.*
+          if-no-files-found: warn
+          retention-days: 7
+
+  stage1:
+    name: lec08-stage1
+    needs: stage0
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: 秘密を使える実行元か確認
+        env:
+          TRUSTED_EVENT: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          if [ "$TRUSTED_EVENT" != "true" ]; then
+            printf '## Stage 1\n\n未検証: 外部 fork の PR では秘密を使う評価を実行しません。\n' >> "$GITHUB_STEP_SUMMARY"
+            echo '::error::NOT VALIDATED: 外部 fork の PR。管理者が差分を確認した後、同一リポジトリ内の検証ブランチで評価してください。'
+            exit 2
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: 固定した依存関係を用意
+        run: |
+          python -m pip install uv==0.13.13
+          uv sync --frozen
+      - name: 段階1（回帰ケースを実際のモデルで確認）
+        env:
+          # インストール・Stage 0・artifact 保存の step にはキーを渡さない。
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: bash
+        run: |
+          mkdir -p outputs/lec08-ci
+          if [[ -z "$GEMINI_API_KEY" ]]; then
+            printf '## Stage 1\n\n未検証: Actions の GEMINI_API_KEY がありません。Codespaces の secret とは別設定です。\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          set +e
+          uv run python -m app.gate --no-record --name ci-regression --output outputs/lec08-ci/stage1.json 2>&1 | tee outputs/lec08-ci/stage1.log
+          pipeline_status=("${PIPESTATUS[@]}")
+          set -e
+          gate_exit=${pipeline_status[0]}
+          case "$gate_exit" in
+            0) verdict='実測した回帰ケースはすべて合格' ;;
+            1) verdict='ゲート不合格。JSON の stage と checks で不合格箇所を確認' ;;
+            2) verdict='環境・API エラーにより未検証。品質退行を検出した証拠にはしない' ;;
+            *) verdict='予期しない実行エラー。回答品質は未検証' ;;
+          esac
+          printf '## Stage 1 の結果\n\n%s\n\n終了コード: `%s`\n' "$verdict" "$gate_exit" >> "$GITHUB_STEP_SUMMARY"
+          if [[ ${pipeline_status[1]} -ne 0 ]]; then
+            echo '::error::Stage 1 のログ保存に失敗しました。'
+            exit 2
+          fi
+          exit "$gate_exit"
+      - name: 段階1の記録を保存
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lec08-stage1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: outputs/lec08-ci/stage1.*
+          if-no-files-found: warn
+          retention-days: 7
+
+  quality-gate:
+    name: lec08-quality-gate
+    needs: [stage0, stage1]
+    # skipped は required check を満たし得るため、集約 job は必ず結果を確認する。
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: 両段階の実行成功を確認
+        env:
+          STAGE0_RESULT: ${{ needs.stage0.result }}
+          STAGE1_RESULT: ${{ needs.stage1.result }}
+        run: |
+          printf '## 第8回 品質ゲート\n\n| 段階 | job の結果 |\n|---|---|\n| Stage 0 | %s |\n| Stage 1 | %s |\n' "$STAGE0_RESULT" "$STAGE1_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STAGE0_RESULT" != "success" ] || [ "$STAGE1_RESULT" != "success" ]; then
+            echo '::error::品質ゲートを通過していません。失敗・未検証・キャンセルを区別して各段階の記録を確認してください。'
+            exit 1
+          fi
+          printf '\n両段階の実行が成功しました。未検証領域を含む全般的な正確性の保証ではありません。\n' >> "$GITHUB_STEP_SUMMARY"

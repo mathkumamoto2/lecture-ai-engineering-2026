@@ -1,0 +1,85 @@
+{
+  "recorded_at": "2026-12-14T02:30:48+00:00",
+  "performed_by": "ChatGPT workspace; not yet personally confirmed by the student",
+  "source_tag": "lec08-start",
+  "source_commit": "99750187aece75d2a3625a4eec77b657db54a0bd",
+  "tested_code_commit": "529f815b0895d8ccf5a94185f50be14789efae59",
+  "source_tree_clean_during_stage0": true,
+  "python_version": "3.12.16",
+  "baseline_tests": "28 passed in 5.14s (before changes)",
+  "final_tests": "77 passed in 2.83s",
+  "final_test_count": 77,
+  "stage0_exit_code": 0,
+  "mlflow_version": "3.18.0",
+  "mlflow_run_id": "a802a1b319c442e19a97d96130f389b4",
+  "missing_key_exit_code": 2,
+  "stage1_completed": false,
+  "live_api_calls": 0,
+  "workflow_static_check": {
+    "tool": "actionlint 1.7.12",
+    "exit_code": 0
+  },
+  "shell_syntax_check": {
+    "command": "bash -n scripts/run_lec08_checks.sh",
+    "exit_code": 0
+  },
+  "upstream_files_unchanged": [
+    "data/eval/lec08_baseline.json",
+    "data/eval/lec08_regression.jsonl",
+    "app/agent.py",
+    "uv.lock"
+  ],
+  "commands": [
+    {
+      "name": "wrapper-offline",
+      "command": [
+        "bash",
+        "scripts/run_lec08_checks.sh",
+        "offline"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "mlflow-stage0",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "--with",
+        "mlflow==3.18.0",
+        "python",
+        "-m",
+        "app.gate",
+        "--stage",
+        "0",
+        "--name",
+        "offline-verification-published-commit",
+        "--output",
+        "outputs/lec08_checks_validation/mlflow-stage0.json"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "missing-key",
+      "command": [
+        "uv",
+        "run",
+        "--frozen",
+        "python",
+        "-m",
+        "app.gate",
+        "--no-record",
+        "--name",
+        "missing-key-check",
+        "--output",
+        "outputs/lec08_checks_validation/missing-key.json"
+      ],
+      "exit_code": 2
+    }
+  ],
+  "limitations": [
+    "No actual Gemini answers were generated.",
+    "No citation-removal PR or revert run has been measured.",
+    "No branch protection or CODEOWNERS approval policy has been enabled."
+  ]
+}
