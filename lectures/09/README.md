@@ -41,6 +41,7 @@
 ```bash
 python -m unittest discover -s lectures/09 -v
 python lectures/09/report.py
+python lectures/09/audit.py
 ```
 
 ### APIを呼ばない準備と検査
@@ -50,7 +51,10 @@ git clone https://github.com/matsuolab/open-quri.git ../open-quri
 git -C ../open-quri switch --detach a5110e8cfdb5e0fc04c322de3aa5b1127e3dbe7a
 (cd ../open-quri && uv sync --frozen --package quri-demo-api)
 ../open-quri/.venv/bin/python lectures/09/run.py ../open-quri --check
+../open-quri/.venv/bin/python lectures/09/audit.py --replay ../open-quri
 ```
+
+最後のコマンドは公開した検索語を公式のキーワード検索器に入力し、前後56回について取得ページとその順番を照合する。ベクトル検索の再実行には質問の埋め込みが必要なため、オフライン照合の対象外とする。
 
 ### 実測をやり直す場合のみ
 
@@ -63,3 +67,10 @@ Codespaces などの環境変数 `GEMINI_API_KEY` を使う。APIの利用枠を
 配布索引を使う追試では、`--index /path/to/data/index.sqlite` を変更前後とも指定する。別実験は事前に `outputs/lec09/` を退避し、条件の異なる結果を混ぜない。
 
 生のトレース（`before.jsonl` と `after.jsonl`）は `outputs/lec09/` に残し、コミットしない。`review.jsonl` は回答、検索ページ、採否、計測値を抜き出した採点用データ。実測後の採点は教材の意味に関わるため自動確定せず、各回答の判定・分類・要点を添えて公開用の `evidence.csv` にまとめる。
+
+## 公開記録の見方
+
+- [evidence.csv](evidence.csv) は1行が1回答。キーは `id` と `phase` の組。秒数・入出力・検索回数・取得件数・採否の数・判定・一言メモと条件を記録する。`grade` は内容の評価、`category` は主因（○では `OK`）。
+- [retrieval.jsonl](retrieval.jsonl) の各 `calls` は、検索種別、検索語、順位順の取得ページを並べたもの。`lec02-main:52` は第2回本編のPDF p.52。`accepted` は回答の根拠として採用されたページ、`rejected` は申告したIDが採用されなかった理由、`attempts` は完了までの送信回数。検索結果にあってもモデルが申告しなかったページは除外IDに数えない。
+- [report.py](report.py) は20問の対応と測定条件を検査して主判定を再計算する。[audit.py](audit.py) は検索と採用の記録を照合し、上位3件で失われるページ、キーワード検索未使用の影響、追加検索を伴う設問の小計を表示する。
+- [実測時のコミット](https://github.com/mathkumamoto2/lecture-ai-engineering-2026/commit/bbcdd57ef90b17021052d297e784fb378fa73a6e) と [実行ログ](https://github.com/mathkumamoto2/lecture-ai-engineering-2026/actions/runs/50634395119/job/156240263870) を参照できる。ログの数値は回答ごとに秒数、入力、出力の順。採点用の回答の一時保管は2日間。公開リポジトリに残すのは、再集計に必要な情報と回答の要約である。
