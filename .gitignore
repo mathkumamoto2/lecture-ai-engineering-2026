@@ -25,3 +25,10 @@ mlartifacts/
 # 第8回: API応答を含む生ログはローカルで確認し、要約だけを提出する
 /outputs/lec08_checks_*/
 /outputs/lec08-ci/
+
+# 第9回の索引・会話・回答の生データは提出対象外
+/outputs/lec09/
+aie-index-*.zip
+*.sqlite
+*.sqlite-*
+traces.jsonl
