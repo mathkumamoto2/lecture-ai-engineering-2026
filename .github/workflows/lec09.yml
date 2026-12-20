@@ -44,3 +44,16 @@ jobs:
           name: lec09-review
           path: outputs/lec09/review.jsonl
           retention-days: 2
+      - name: 配布索引のローカル検証用に公開検索語8件のみを埋め込む
+        if: startsWith(github.event.head_commit.message, '[lec09-queries]')
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: open-quri/.venv/bin/python lectures/09/query_vectors.py open-quri outputs/lec09/vectors.json
+      - name: 検索語の埋め込みを一時保存
+        if: startsWith(github.event.head_commit.message, '[lec09-queries]')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lec09-query-vectors
+          path: outputs/lec09/vectors.json
+          retention-days: 1
+          if-no-files-found: error
