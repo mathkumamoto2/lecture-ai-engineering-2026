@@ -28,12 +28,15 @@ def audit(folder):
     pairs = read_pairs(folder)
     rows = {(r["id"], r["phase"]): r for pair in pairs for r in pair}
     lost, exposed, total = {}, [], 0
+    retried = set()
     for line in (folder / "retrieval.jsonl").read_text(encoding="utf-8").splitlines():
         item = json.loads(line)
         qid, phase = item["id"], item["phase"]
         row = rows.pop((qid, phase), None)
         if row is None:
             raise ValueError(f"検索記録の重複か未知の条件 {qid} {phase}")
+        if item["attempts"] > 1:
+            retried.add(qid)
         calls = item["calls"]
         stats, missing = inspect_calls(phase, calls, item["accepted"])
         stats.update(accepted=len(item["accepted"]), rejected=len(item["rejected"]))
@@ -66,10 +69,20 @@ def audit(folder):
             if b["keyword_calls"] + b["vector_calls"] > a["keyword_calls"] + a["vector_calls"]
         ],
     }
+    groups["両条件とも再試行なし"] = [(a, b) for a, b in pairs if a["id"] not in retried]
+    for a, b in pairs:
+        groups.setdefault(f"{a['grade']}→{b['grade']}", []).append((a, b))
     for label, subset in groups.items():
         before = sum(a["tokens"] for a, _ in subset)
         after = sum(b["tokens"] for _, b in subset)
         print(f"{label}　{len(subset)}問　合計トークン {before} → {after}（{after-before:+}）")
+
+    total_change = sum(b["tokens"] - a["tokens"] for a, b in pairs)
+    for a, b in pairs:
+        change = total_change - (b["tokens"] - a["tokens"])
+        if total_change * change < 0:
+            base = sum(left["tokens"] for left, _ in pairs) - a["tokens"]
+            print(f"{a['id']}だけを除くと符号が反転　{change:+}（{change / base:+.2%}）")
 
 
 async def replay(folder, quri):

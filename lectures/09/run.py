@@ -7,13 +7,17 @@ import hashlib
 import importlib.util
 import io
 import json
+import logging
 import os
+import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid4, uuid5
+from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -21,12 +25,57 @@ OUT = ROOT / "outputs/lec09"
 MODEL = "gemini-3.5-flash-lite"
 SOURCE = ROOT / "data/rag_data/index.sqlite3"
 SOURCE_SHA = "600d7a3633d84c21b6b26d511f9cd701d7dbee32bfe8eab0fd6fee3affb0f69e"
+ZIP_SHA = "1c4facbc163484d666034c52815e0bf78c1e1f9d39c03f2bb9a37ad2f3afdbfb"
+INDEX_SHA = "1f47004917cad5ce294c1d78cdc2935fd4cb911501c895d1e9c8fe72f1e9ccda"
 PHASES = ("before", "after")
 
 
 def digest(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def official_index(path, work, *, provider="Gemini"):
+    """配布されたファイルを照合し、ZIP 内の指定ファイルだけを一時展開。"""
+    zip_sha, index_sha = {
+        "Gemini": (ZIP_SHA, INDEX_SHA),
+        "OpenAI": (
+            "a9de8c54e962a6a9bc4e34b3e8c2c6d94f156010474a72e5a00bed8f9d421613",
+            "8406e0cedf8d73366200913b105457916a5413af8ff33da61f0ead036520953d",
+        ),
+    }[provider]
+    if path.suffix.lower() == ".zip":
+        with path.open("rb") as archive:
+            if hashlib.file_digest(archive, "sha256").hexdigest() != zip_sha:
+                raise ValueError(f"{provider} 版の配布 ZIP と SHA-256 が異なります")
+            archive.seek(0)
+            path = work / f"{provider}.sqlite"
+            with (
+                ZipFile(archive) as z,
+                z.open("data/index.sqlite") as src,
+                path.open("xb") as dst,
+            ):
+                shutil.copyfileobj(src, dst)
+    if digest(path) != index_sha:
+        raise ValueError(f"{provider} 版の配布索引と SHA-256 が異なります")
+    return path
+
+
+def block_labels(conn, *, official):
+    """同じ回・同じページに別資料がある。ページのない資料ではブロック番号を使う。"""
+    labels = {}
+    for bid, slug, mid, page, number in conn.execute(
+        "SELECT b.id,m.lecture_slug,m.rowid,b.page_number,b.block_number "
+        "FROM blocks b JOIN materials m ON b.material_id=m.id"
+    ):
+        if official:
+            position = f"p{page}" if page is not None else f"b{number}"
+            labels[bid] = f"{slug}:m{mid}:{position}"
+        else:
+            labels[bid] = f"{slug}:{page}"
+    if not labels or len(set(labels.values())) != len(labels):
+        raise ValueError("索引が空か、資料内の位置が一意ではありません")
+    return labels
 
 
 def convert_index(target):
@@ -142,7 +191,7 @@ async def ask(client, question, trace_path):
     return trace
 
 
-async def run(api, work, index, live):
+async def run(api, work, index, live, *, official=False):
     import httpx
     from src.config import AgentSettings
     from src.infrastructure.embeddings import GEMINI_EMBEDDING_MODEL
@@ -158,27 +207,19 @@ async def run(api, work, index, live):
     sha = digest(index)
     with contextlib.closing(connect_index(index)) as conn:
         ensure_index_embedding_model(conn, GEMINI_EMBEDDING_MODEL)
-        lookup = {
-            r[0]: f"{r[1]}:{r[2]}"
-            for r in conn.execute(
-                "SELECT b.id,m.lecture_slug,b.page_number FROM blocks b "
-                "JOIN materials m ON b.material_id=m.id"
-            )
-        }
-        if not lookup:
-            raise ValueError("空の索引です")
-        if index.parent == work:
-            hits = await SqliteKeywordRetriever(conn).search("エージェント")
-            reduced = await SqliteKeywordRetriever(conn, top_k=3).search("エージェント")
-            if len(hits) != 5 or reduced != hits[:3]:
-                raise ValueError("上位3件の順序が保存されていません")
+        lookup = block_labels(conn, official=official)
+        hits = await SqliteKeywordRetriever(conn).search("エージェント")
+        reduced = await SqliteKeywordRetriever(conn, top_k=3).search("エージェント")
+        if len(hits) != 5 or reduced != hits[:3]:
+            raise ValueError("上位3件の順序が保存されていません")
     print(f"質問 {len(qs)}件 / ブロック {len(lookup)}件 / 索引 {sha}", flush=True)
     if not live:
         return
     if not os.getenv("GEMINI_API_KEY"):
         raise SystemExit("GEMINI_API_KEY が未設定です")
-    OUT.mkdir(parents=True, exist_ok=True)
-    review = OUT / "review.jsonl"
+    out = OUT / "official" if official else OUT
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    review = out / "review.jsonl"
     # 完了済みの応答を二重に課金・選別しない。条件が違えば再利用しない。
     fingerprint = [sha, digest(HERE / "questions.json"), digest(Path(__file__)), MODEL]
     plan = [(p, q) for p in PHASES for q in qs]
@@ -197,8 +238,9 @@ async def run(api, work, index, live):
     threads = set()
     last = 0
     for phase in PHASES:
-        path = OUT / f"{phase}.jsonl"
+        path = out / f"{phase}.jsonl"
         settings = AgentSettings(
+            _env_file=None,
             llm_provider="gemini",
             answer_agent_model_name=MODEL,
             index_db_path=str(index),
@@ -263,34 +305,55 @@ async def run(api, work, index, live):
         raise ValueError("未完了の質問があります")
 
 
-def main():
-    import subprocess
-
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("quri", type=Path)
-    parser.add_argument(
-        "--index", type=Path, help="配布された Gemini 用 index.sqlite を使う場合"
-    )
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--live", action="store_true")
-    mode.add_argument("--check", action="store_true")
-    args = parser.parse_args()
-    api = args.quri.resolve() / "apps/demo-api"
+def verify_checkout(quri):
+    api = quri.resolve() / "apps/demo-api"
     rev = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=api, text=True
     ).strip()
     if rev != "a5110e8cfdb5e0fc04c322de3aa5b1127e3dbe7a" or subprocess.call(
         ["git", "diff", "--quiet", "HEAD", "--", "apps/demo-api/src", "packages"],
-        cwd=args.quri,
+        cwd=quri,
     ):
         raise SystemExit("指定版の未変更の open-quri を使ってください")
+    return api
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("quri", type=Path)
+    parser.add_argument(
+        "--index", type=Path, help="配布版の aie-index-gemini.zip または index.sqlite"
+    )
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--live", action="store_true")
+    mode.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    api = verify_checkout(args.quri)
     sys.path.insert(0, str(api))
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        index = args.index.resolve() if args.index else work / "index.sqlite"
-        if not args.index:
+        if args.index:
+            try:
+                index = official_index(args.index.resolve(), work)
+            except ValueError as exc:
+                raise SystemExit(str(exc)) from None
+        else:
+            index = work / "index.sqlite"
             convert_index(index)
-        asyncio.run(run(api, work, index, args.live))
+        if args.live:
+            # SDK が例外の詳細に API のリクエストや応答を含める場合がある。
+            logging.disable(logging.CRITICAL)
+        try:
+            asyncio.run(
+                run(api, work, index, args.live, official=args.index is not None)
+            )
+        except Exception as exc:
+            if not args.live:
+                raise
+            raise SystemExit(
+                f"実測が中断しました（{type(exc).__name__}）。"
+                "設定と既存ログの実験条件を確認してください。"
+            ) from None
 
 
 if __name__ == "__main__":

@@ -4,8 +4,8 @@ on:
     branches: [lec09]
     paths:
       - '.github/workflows/lec09.yml'
-      - 'lectures/09/run.py'
-      - 'lectures/09/questions.json'
+      - 'lectures/09/**'
+      - 'scripts/run_lec09_official.sh'
 permissions:
   contents: read
 
@@ -27,6 +27,13 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      - name: 公開した数値と再集計の整合性を確認
+        run: |
+          bash -n scripts/run_lec09_official.sh
+          python -m unittest discover -s lectures/09 -v
+          python lectures/09/report.py
+          python lectures/09/audit.py
+          python lectures/09/replay.py
       - name: 依存関係を固定し、教材と変更箇所を事前検査
         run: |
           python -m pip install uv==0.13.15

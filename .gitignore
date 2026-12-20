@@ -28,3 +28,7 @@ mlartifacts/
 
 # 第9回の索引・会話・回答の生データは提出対象外
 /outputs/lec09/
+aie-index-*.zip
+*.sqlite
+*.sqlite-*
+traces.jsonl
